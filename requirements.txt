@@ -1,0 +1,12 @@
+ollama
+playwright
+pytest
+pytest-playwright
+pytest-html
+pydantic
+pillow
+pydf
+python-docx
+groq
+python-dotenv
+langchain-community

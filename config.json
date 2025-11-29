@@ -1,0 +1,18 @@
+{
+    "timeouts": {
+        "page_load_ms": 3000,
+        "login_response_ms": 3000,
+        "navigation": 30000,
+        "login_timeout": 5000,
+        "error_timeout": 3000,
+        "link_timeout": 2000
+    },
+    "llm_config": {
+        "vision_model": "llava-phi3",
+        "text_model": "mistral:7b",
+        "base_url": "http://localhost:11434"
+    },
+    "groq_config": {
+        "model": "llama-3.1-8b-instant"
+    }
+}
