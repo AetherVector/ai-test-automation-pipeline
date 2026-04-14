@@ -1,30 +1,20 @@
 import sys
 import os
-sys.path.append(os.path.join(os.getcwd(), 'src'))
-from agents.test_gen_agent import TestGenerationAgent
+from pathlib import Path
 
-dummy_requirements = """
-{
-    "elements": [
-        {"type": "input", "label": "Username", "id_suggestion": "username"},
-        {"type": "input", "label": "Password", "id_suggestion": "password"},
-        {"type": "button", "label": "Login", "id_suggestion": "login_btn"}
-    ],
-    "functionality": "Login page for user authentication."
-}
-"""
+PROJECT_ROOT = Path(os.getcwd()).resolve()
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
 try:
-    agent = TestGenerationAgent()
-    print("Generating tests...")
-    result = agent.generate_test_cases(dummy_requirements)
-    print("\n--- Result Preview ---")
-    print(result[:500])
-    print("\n--- Length Check ---")
-    print(f"Length: {len(result)} chars")
-    if len(result) > 5000:
-        print("FAIL: Output too long!")
+    from pipeline import AutomationPipeline
+    import inspect
+    sig = inspect.signature(AutomationPipeline.generate_script_only)
+    print(f"Signature of generate_script_only: {sig}")
+    if 'framework' in sig.parameters:
+        print("SUCCESS: 'framework' found in signature.")
     else:
-        print("SUCCESS: Output length is reasonable.")
+        print("FAILURE: 'framework' NOT found in signature.")
 except Exception as e:
-    print(f"Error: {e}")
+    print(f"ERROR: {e}")

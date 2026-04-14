@@ -1,64 +1,62 @@
-import pytest
 from unittest.mock import MagicMock, patch
-import sys
 import os
+import sys
 
-# Add src to path
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+import pytest
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from agents.analysis_agent import AnalysisAgent
 
-@pytest.fixture
-def mock_ollama():
-    with patch('agents.analysis_agent.ollama') as mock:
-        mock.chat.return_value = {'message': {'content': '{"mock": "response"}'}}
-        yield mock
 
 @pytest.fixture
 def agent():
-    with patch('builtins.open', create=True) as mock_open:
-        mock_open.return_value.__enter__.return_value.read.return_value = '{"llm_config": {"vision_model": "llava", "text_model": "mistral"}}'
+    with patch.object(AnalysisAgent, "_load_config", return_value={
+        "llm_config": {"vision_model": "llava", "text_model": "mistral"},
+        "groq_config": {"model": "llama-3.1-8b-instant"},
+    }):
         return AnalysisAgent()
 
-@pytest.fixture
-def mock_groq():
-    with patch('agents.analysis_agent.Groq') as mock:
-        mock_client = MagicMock()
-        mock.return_value = mock_client
-        mock_client.chat.completions.create.return_value.choices[0].message.content = '{"mock": "response"}'
-        yield mock
 
-def test_analyze_image(agent, mock_ollama):
-    with patch('os.path.splitext', return_value=('test', '.png')):
-        result = agent.analyze_input('test.png')
-        assert result == '{"mock": "response"}'
-        mock_ollama.chat.assert_called_once()
-        args = mock_ollama.chat.call_args[1]
-        assert args['model'] == 'llava'
-        assert 'images' in args['messages'][0]
+def test_analyze_input_routes_image_to_vision_path(agent):
+    with patch.object(agent, "_analyze_image", return_value='{"mock": "image"}') as analyze_image:
+        result = agent.analyze_input("test.png")
 
-def test_analyze_pdf(agent, mock_groq):
-    with patch('os.path.splitext', return_value=('test', '.pdf')):
-        with patch('agents.analysis_agent.PdfReader') as mock_pdf:
-            mock_page = MagicMock()
-            mock_page.extract_text.return_value = "PDF Content"
-            mock_pdf.return_value.pages = [mock_page]
-            
-            # Ensure Groq client is initialized
-            agent.groq_client = mock_groq.return_value
-            
-            result = agent.analyze_input('test.pdf')
-            assert result == '{"mock": "response"}'
-            # Should use Groq for text
-            mock_groq.return_value.chat.completions.create.assert_called_once()
+    assert result == '{"mock": "image"}'
+    analyze_image.assert_called_once_with("test.png")
 
-def test_analyze_txt(agent, mock_groq):
-    with patch('os.path.splitext', return_value=('test', '.txt')):
-        with patch('builtins.open', create=True) as mock_open:
-            mock_open.return_value.__enter__.return_value.read.return_value = "TXT Content"
-            
-            agent.groq_client = mock_groq.return_value
-            
-            result = agent.analyze_input('test.txt')
-            assert result == '{"mock": "response"}'
-            mock_groq.return_value.chat.completions.create.assert_called_once()
+
+def test_analyze_input_routes_document_to_text_path(agent):
+    with patch.object(agent, "_load_document", return_value="document body") as load_document:
+        with patch.object(agent, "_analyze_text", return_value='{"mock": "text"}') as analyze_text:
+            result = agent.analyze_input("test.pdf")
+
+    assert result == '{"mock": "text"}'
+    load_document.assert_called_once_with("test.pdf")
+    analyze_text.assert_called_once_with("document body", "test.pdf")
+
+
+def test_analyze_source_routes_url(agent):
+    with patch.object(agent, "_analyze_url", return_value='{"mock": "url"}') as analyze_url:
+        result = agent.analyze_source("https://example.com/spec")
+
+    assert result == '{"mock": "url"}'
+    analyze_url.assert_called_once_with("https://example.com/spec")
+
+
+def test_extract_html_text_strips_script_content(agent):
+    html = """
+    <html>
+        <head><script>ignore me</script></head>
+        <body>
+            <h1>Login Page</h1>
+            <p>Enter username and password</p>
+        </body>
+    </html>
+    """
+
+    result = agent._extract_html_text(html)
+
+    assert "Login Page" in result
+    assert "Enter username and password" in result
+    assert "ignore me" not in result
