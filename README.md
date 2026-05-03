@@ -5,10 +5,10 @@ An autonomous, multi-agent AI system designed to transform raw business requirem
 ---
 
 ## Architecture Block Diagram
-<img width="700" height="600" alt="image" src="https://github.com/user-attachments/assets/6ca38643-c00c-43fb-b6ab-9e5c85a95074" />
+<img width="650" height="500" alt="image" src="https://github.com/user-attachments/assets/6ca38643-c00c-43fb-b6ab-9e5c85a95074" />
 
 ## Pipeline Flow Diagram
-<img width="700" height="700" alt="image" src="https://github.com/user-attachments/assets/56132334-0063-487b-8084-9d4f0fd7a1cd" />
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/56132334-0063-487b-8084-9d4f0fd7a1cd" />
 
 ---
 
